@@ -4,17 +4,12 @@ CLASS cl_bali_log_db DEFINITION PUBLIC CREATE PRIVATE.
     ALIASES delete_log FOR if_bali_log_db~delete_log.
     ALIASES load_log FOR if_bali_log_db~load_log.
     ALIASES save_log FOR if_bali_log_db~save_log.
+    ALIASES save_log_2nd_db_connection FOR if_bali_log_db~save_log_2nd_db_connection.
+    ALIASES load_logs_via_filter FOR if_bali_log_db~load_logs_via_filter.
 
     CLASS-METHODS get_instance
       RETURNING
         VALUE(result) TYPE REF TO if_bali_log_db.
-
-    METHODS save_log_2nd_db_connection
-      IMPORTING
-        log                        TYPE REF TO if_bali_log
-        assign_to_current_appl_job TYPE abap_bool OPTIONAL
-      RAISING
-        cx_bali_runtime.
 
   PRIVATE SECTION.
     TYPES:
@@ -87,6 +82,11 @@ CLASS cl_bali_log_db IMPLEMENTATION.
       log = log
       use_2nd_db_connection = abap_true
       assign_to_current_appl_job = assign_to_current_appl_job ).
+  ENDMETHOD.
+
+  METHOD load_logs_via_filter.
+* Filtering the in-memory database is not implemented.
+    RAISE EXCEPTION TYPE cx_bali_not_possible.
   ENDMETHOD.
 
   METHOD if_bali_log_db~delete_log.

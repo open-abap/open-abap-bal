@@ -4,6 +4,7 @@ CLASS ltcl_test DEFINITION FOR TESTING RISK LEVEL HARMLESS DURATION SHORT FINAL.
     METHODS create_empty_log FOR TESTING RAISING cx_bali_runtime.
     METHODS get_log_handle FOR TESTING RAISING cx_bali_runtime.
     METHODS save_log_2nd_connection FOR TESTING RAISING cx_bali_runtime.
+    METHODS bali_filter_syntax FOR TESTING RAISING cx_bali_runtime.
     METHODS set_log_header FOR TESTING RAISING cx_bali_runtime.
     METHODS create_message FOR TESTING.
     METHODS create_message_from_bapiret2 FOR TESTING.
@@ -58,10 +59,27 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD save_log_2nd_connection.
     DATA(log) = cl_bali_log=>create( ).
+    DATA db TYPE REF TO cl_bali_log_db.
 
-    cl_bali_log_db=>get_instance( )->save_log(
-      log = log
-      use_2nd_db_connection = abap_true ).
+    cl_bali_log_db=>get_instance( )->save_log_2nd_db_connection( log = log ).
+    cl_bali_log_db=>get_instance( )->save_log_2nd_db_connection(
+      log = log assign_to_current_appl_job = abap_true ).
+    db ?= cl_bali_log_db=>get_instance( ).
+    db->save_log_2nd_db_connection( log = log ).
+  ENDMETHOD.
+
+  METHOD bali_filter_syntax.
+    DATA(target) = cl_bali_log=>create( ).
+    TRY.
+        DATA(logs) = cl_bali_log_db=>get_instance( )->load_logs_via_filter(
+          cl_bali_log_filter=>create( )->set_descriptor( object = 'ZDEMO'
+            subobject = 'ZDEMO_SUB' external_id = 'ABC' ) ).
+        LOOP AT logs INTO DATA(one_log).
+          target->add_all_items_from_other_log( one_log ).
+        ENDLOOP.
+      CATCH cx_bali_not_possible.
+* Filtering is not implemented yet.
+    ENDTRY.
   ENDMETHOD.
 
   METHOD set_log_header.
