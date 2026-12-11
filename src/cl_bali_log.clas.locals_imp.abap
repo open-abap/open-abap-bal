@@ -14,6 +14,7 @@ CLASS lcl_bali_item_getter IMPLEMENTATION.
     DATA free_text TYPE REF TO cl_bali_free_text_setter.
     DATA exception TYPE REF TO cx_root.
 
+    me->item = item.
     if_bali_item_getter~log_item_number = item_number.
 * on a real system the item gets its time stamp when it is added to the log
     if_bali_item_getter~timestamp = lcl_time=>now( ).
@@ -43,10 +44,22 @@ CLASS lcl_bali_item_getter IMPLEMENTATION.
   METHOD if_bali_item_getter~get_message_text.
     message_text = me->message_text.
   ENDMETHOD.
+
+  METHOD lif_item_copy~copy_with_number.
+    DATA copy TYPE REF TO lcl_bali_item_getter.
+    CREATE OBJECT copy
+      EXPORTING
+        item        = item
+        item_number = item_number.
+* the item keeps the time it was added to its first log
+    copy->if_bali_item_getter~timestamp = if_bali_item_getter~timestamp.
+    result = copy.
+  ENDMETHOD.
 ENDCLASS.
 
 CLASS lcl_bali_message_getter IMPLEMENTATION.
   METHOD constructor.
+    me->message = message.
     if_bali_item_getter~log_item_number = item_number.
     if_bali_item_getter~timestamp = lcl_time=>now( ).
     if_bali_item_getter~category = if_bali_constants=>c_category_message.
@@ -70,6 +83,16 @@ CLASS lcl_bali_message_getter IMPLEMENTATION.
 
   METHOD if_bali_item_getter~get_message_text.
     message_text = me->message_text.
+  ENDMETHOD.
+
+  METHOD lif_item_copy~copy_with_number.
+    DATA copy TYPE REF TO lcl_bali_message_getter.
+    CREATE OBJECT copy
+      EXPORTING
+        message     = message
+        item_number = item_number.
+    copy->if_bali_item_getter~timestamp = if_bali_item_getter~timestamp.
+    result = copy.
   ENDMETHOD.
 ENDCLASS.
 
