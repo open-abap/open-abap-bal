@@ -31,6 +31,8 @@ CLASS ltcl_test DEFINITION FOR TESTING RISK LEVEL HARMLESS DURATION SHORT FINAL.
     METHODS loaded_log_is_own_object FOR TESTING RAISING cx_bali_runtime.
     METHODS display_profile_single_log FOR TESTING.
     METHODS log_filter_ranges FOR TESTING.
+    METHODS add_items_from_other_log FOR TESTING RAISING cx_bali_runtime.
+    METHODS copied_items_survive_release FOR TESTING RAISING cx_bali_runtime.
 
 ENDCLASS.
 
@@ -548,6 +550,35 @@ CLASS ltcl_test IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_initial( log->get_all_items( ) ).
     cl_abap_unit_assert=>assert_equals( act = loaded->get_handle( ) exp = log->get_handle( ) ).
+  ENDMETHOD.
+
+  METHOD add_items_from_other_log.
+    DATA(source) = cl_bali_log=>create( ).
+    source->add_item( cl_bali_message_setter=>create( id = '00' number = '001' ) ).
+    source->add_item( cl_bali_free_text_setter=>create( severity = 'W' text = 'second' ) ).
+    DATA(target) = cl_bali_log=>create( ).
+    target->add_item( cl_bali_free_text_setter=>create( severity = 'I' text = 'first' ) ).
+
+    target->add_all_items_from_other_log( source ).
+
+    DATA(items) = target->get_all_items( ).
+    cl_abap_unit_assert=>assert_equals( act = lines( items ) exp = 3 ).
+    cl_abap_unit_assert=>assert_equals( act = items[ 3 ]-log_item_number exp = 3 ).
+    cl_abap_unit_assert=>assert_equals( act = items[ 3 ]-item->log_item_number exp = 3 ).
+    cl_abap_unit_assert=>assert_equals( act = items[ 3 ]-item->get_message_text( ) exp = 'second' ).
+    cl_abap_unit_assert=>assert_equals( act = items[ 2 ]-item->category exp = if_bali_constants=>c_category_message ).
+    cl_abap_unit_assert=>assert_equals( act = lines( source->get_all_items( ) ) exp = 2 ).
+  ENDMETHOD.
+
+  METHOD copied_items_survive_release.
+    DATA(source) = cl_bali_log=>create( ).
+    source->add_item( cl_bali_free_text_setter=>create( severity = 'E' text = 'kept' ) ).
+    DATA(target) = cl_bali_log=>create( ).
+
+    target->add_all_items_from_other_log( source ).
+    source->release_memory( ).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( target->get_all_items( ) ) exp = 1 ).
   ENDMETHOD.
 
 ENDCLASS.
