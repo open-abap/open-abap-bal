@@ -128,8 +128,26 @@ CLASS cl_bali_log IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD if_bali_log~add_all_items_from_other_log.
+    DATA source_items TYPE if_bali_log=>ty_log_items.
+    DATA source_item TYPE if_bali_log=>ty_log_item.
+    DATA item_line TYPE if_bali_log=>ty_log_item.
+    DATA item_copy TYPE REF TO lif_item_copy.
+
     check_not_invalidated( ).
-" todo
+    IF source_log->is_invalidated( ) = abap_true.
+      RAISE EXCEPTION TYPE cx_bali_not_possible
+        EXPORTING
+          error_code = cx_bali_not_possible=>log_was_invalidated.
+    ENDIF.
+
+* read before the first append, in case the source is this log
+    source_items = source_log->get_all_items( ).
+    LOOP AT source_items INTO source_item.
+      item_line-log_item_number = lines( items ) + 1.
+      item_copy ?= source_item-item.
+      item_line-item = item_copy->copy_with_number( item_line-log_item_number ).
+      APPEND item_line TO items.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD if_bali_log~get_all_items.
