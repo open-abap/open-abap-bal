@@ -33,6 +33,8 @@ CLASS ltcl_test DEFINITION FOR TESTING RISK LEVEL HARMLESS DURATION SHORT FINAL.
     METHODS log_filter_ranges FOR TESTING.
     METHODS add_items_from_other_log FOR TESTING RAISING cx_bali_runtime.
     METHODS copied_items_survive_release FOR TESTING RAISING cx_bali_runtime.
+    METHODS enqueue_and_dequeue FOR TESTING RAISING cx_bali_runtime.
+    METHODS enqueue_released_log FOR TESTING RAISING cx_bali_runtime.
 
 ENDCLASS.
 
@@ -579,6 +581,31 @@ CLASS ltcl_test IMPLEMENTATION.
     source->release_memory( ).
 
     cl_abap_unit_assert=>assert_equals( act = lines( target->get_all_items( ) ) exp = 1 ).
+  ENDMETHOD.
+
+  METHOD enqueue_and_dequeue.
+    DATA(log) = cl_bali_log=>create( ).
+    log->add_item( cl_bali_free_text_setter=>create( severity = 'I' text = 'locked' ) ).
+    cl_bali_log_db=>get_instance( )->save_log( log ).
+
+    cl_bali_log_db=>get_instance( )->enqueue( log ).
+    cl_bali_log_db=>get_instance( )->save_log( log ).
+    cl_bali_log_db=>get_instance( )->dequeue( log ).
+
+    DATA(loaded) = cl_bali_log_db=>get_instance( )->load_log( log->get_handle( ) ).
+    cl_abap_unit_assert=>assert_equals( act = lines( loaded->get_all_items( ) ) exp = 1 ).
+  ENDMETHOD.
+
+  METHOD enqueue_released_log.
+    DATA(log) = cl_bali_log=>create( ).
+    log->release_memory( ).
+
+    TRY.
+        cl_bali_log_db=>get_instance( )->enqueue( log ).
+        cl_abap_unit_assert=>fail( 'enqueue of a released log must fail' ).
+      CATCH cx_bali_not_possible.
+        RETURN.
+    ENDTRY.
   ENDMETHOD.
 
 ENDCLASS.
