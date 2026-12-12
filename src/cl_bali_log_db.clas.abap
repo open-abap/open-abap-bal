@@ -6,6 +6,8 @@ CLASS cl_bali_log_db DEFINITION PUBLIC CREATE PRIVATE.
     ALIASES save_log FOR if_bali_log_db~save_log.
     ALIASES save_log_2nd_db_connection FOR if_bali_log_db~save_log_2nd_db_connection.
     ALIASES load_logs_via_filter FOR if_bali_log_db~load_logs_via_filter.
+    ALIASES enqueue FOR if_bali_log_db~enqueue.
+    ALIASES dequeue FOR if_bali_log_db~dequeue.
 
     CLASS-METHODS get_instance
       RETURNING
@@ -96,6 +98,15 @@ CLASS cl_bali_log_db IMPLEMENTATION.
 
     handle = log->get_handle( ).
     DELETE saved_logs WHERE handle = handle.
+  ENDMETHOD.
+
+* there is only one session off-stack: nobody else can hold the lock, so it is always granted
+  METHOD enqueue.
+    check_not_invalidated( log ).
+  ENDMETHOD.
+
+  METHOD dequeue.
+    check_not_invalidated( log ).
   ENDMETHOD.
 
   METHOD load_log.

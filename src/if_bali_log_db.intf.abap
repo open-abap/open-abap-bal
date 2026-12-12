@@ -40,4 +40,16 @@ INTERFACE if_bali_log_db PUBLIC.
     RETURNING VALUE(log_table) TYPE ty_logs
     RAISING cx_bali_runtime.
 
+  METHODS enqueue
+    IMPORTING
+      log TYPE REF TO if_bali_log
+    RAISING
+      cx_bali_runtime.
+
+  METHODS dequeue
+    IMPORTING
+      log TYPE REF TO if_bali_log
+    RAISING
+      cx_bali_runtime.
+
 ENDINTERFACE.
